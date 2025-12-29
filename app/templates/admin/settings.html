@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings - Smart Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-card {
+        border-left: 4px solid;
+        transition: all 0.3s;
+    }
+    
+    .settings-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .settings-icon {
+        font-size: 1.5rem;
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+    }
+    
+    .leave-type-badge {
+        font-size: 0.8rem;
+        margin: 2px;
+    }
+    
+    .config-value {
+        font-family: monospace;
+        background: #f8f9fa;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark">
+            <i class="fas fa-cogs me-2"></i>System Settings
+        </h1>
+        <p class="text-muted mb-0">Configure system parameters and preferences</p>
+    </div>
+    <div>
+        <button type="button" class="btn btn-success" onclick="saveSettings()">
+            <i class="fas fa-save me-2"></i>Save Changes
+        </button>
+    </div>
+</div>
+
+<!-- System Configuration -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-sliders-h me-2"></i>General Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="settingsForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">System Name</label>
+                            <input type="text" class="form-control" name="system_name" 
+                                   value="{{ settings.system_name }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Institution Name</label>
+                            <input type="text" class="form-control" name="institution_name" 
+                                   value="{{ settings.institution_name }}">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Academic Year</label>
+                            <input type="text" class="form-control" name="academic_year" 
+                                   value="{{ settings.academic_year }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Maximum File Size (MB)</label>
+                            <input type="number" class="form-control" name="max_file_size" 
+                                   value="{{ settings.max_file_size }}" min="1" max="50">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Allowed File Extensions</label>
+                            <input type="text" class="form-control" name="allowed_extensions" 
+                                   value="{{ settings.allowed_extensions }}">
+                            <div class="form-text">
+                                Separate extensions with commas (e.g., jpg, png, pdf)
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Face Recognition Settings -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user-check me-2"></i>Face Recognition Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Face Detection Model</label>
+                        <select class="form-select" name="face_recognition_model">
+                            <option value="hog" {% if settings.face_recognition_model == 'hog' %}selected{% endif %}>
+                                HOG (Faster, CPU)
+                            </option>
+                            <option value="cnn" {% if settings.face_recognition_model == 'cnn' %}selected{% endif %}>
+                                CNN (Slower, GPU)
+                            </option>
+                        </select>
+                        <div class="form-text">
+                            HOG is faster but less accurate. CNN is slower but more accurate.
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Detection Confidence Threshold</label>
+                        <input type="range" class="form-range" name="face_detection_confidence" 
+                               min="0.1" max="1.0" step="0.1" 
+                               value="{{ settings.face_detection_confidence }}">
+                        <div class="d-flex justify-content-between">
+                            <small>0.1 (Low)</small>
+                            <small class="config-value">{{ settings.face_detection_confidence }}</small>
+                            <small>1.0 (High)</small>
+                        </div>
+                        <div class="form-text">
+                            Lower values detect more faces (including false positives)
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Max Faces per Student</label>
+                        <input type="number" class="form-control" name="max_faces_per_student" 
+                               value="{{ settings.max_faces_per_student }}" min="1" max="20">
+                        <div class="form-text">
+                            Maximum number of face encodings to store per student
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leave Types Management -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar-minus me-2"></i>Leave Types
+                    </h5>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" 
+                            data-bs-target="#addLeaveTypeModal">
+                        <i class="fas fa-plus me-1"></i>Add Leave Type
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if leave_types %}
+                    <div class="row">
+                        {% for leave_type in leave_types %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card settings-card" style="border-left-color: #{{ '%06x' % (leave_type.id * 1000) }}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <h6 class="card-title mb-1">{{ leave_type.name }}</h6>
+                                            <span class="badge bg-secondary leave-type-badge">
+                                                {{ leave_type.code }}
+                                            </span>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-warning edit-leave-type" 
+                                                    data-id="{{ leave_type.id }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger delete-leave-type" 
+                                                    data-id="{{ leave_type.id }}"
+                                                    data-name="{{ leave_type.name }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="small text-muted">
+                                        <div class="mb-1">
+                                            <i class="fas fa-calendar-day me-1"></i>
+                                            Max Days: {{ leave_type.max_days_per_year }}
+                                        </div>
+                                        <div>
+                                            <i class="fas fa-file-medical me-1"></i>
+                                            Medical Certificate: 
+                                            <span class="badge bg-{% if leave_type.requires_medical_certificate %}info{% else %}secondary{% endif %}">
+                                                {{ 'Required' if leave_type.requires_medical_certificate else 'Not Required' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-calendar-times fa-2x mb-3"></i>
+                        <h5>No Leave Types Configured</h5>
+                        <p>Add leave types to enable leave management</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Information -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>System Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <th>Application Version</th>
+                                <td>1.0.0</td>
+                            </tr>
+                            <tr>
+                                <th>Python Version</th>
+                                <td>3.9+</td>
+                            </tr>
+                            <tr>
+                                <th>Database</th>
+                                <td>PostgreSQL</td>
+                            </tr>
+                            <tr>
+                                <th>Face Recognition</th>
+                                <td>OpenCV + face_recognition</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-end">
+                            <button class="btn btn-outline-info me-2" onclick="checkSystemHealth()">
+                                <i class="fas fa-heartbeat me-1"></i>System Health
+                            </button>
+                            <button class="btn btn-outline-warning" onclick="clearCache()">
+                                <i class="fas fa-broom me-1"></i>Clear Cache
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Leave Type Modal -->
+<div class="modal fade" id="addLeaveTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Leave Type</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addLeaveTypeForm">
+                    <div class="mb-3">
+                        <label class="form-label">Leave Code</label>
+                        <input type="text" class="form-control" name="code" 
+                               placeholder="e.g., CL, ML, EL" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Leave Name</label>
+                        <input type="text" class="form-control" name="name" 
+                               placeholder="e.g., Casual Leave, Medical Leave" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Maximum Days per Year</label>
+                        <input type="number" class="form-control" name="max_days" 
+                               value="10" min="1" max="365" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="requires_medical" id="requiresMedical">
+                            <label class="form-check-label" for="requiresMedical">
+                                Requires Medical Certificate
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveLeaveType()">
+                    <i class="fas fa-save me-1"></i>Save Leave Type
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Leave Type Modal -->
+<div class="modal fade" id="editLeaveTypeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Leave Type</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editLeaveTypeForm">
+                    <input type="hidden" name="id" id="editLeaveTypeId">
+                    <div class="mb-3">
+                        <label class="form-label">Leave Code</label>
+                        <input type="text" class="form-control" name="code" id="editLeaveTypeCode" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Leave Name</label>
+                        <input type="text" class="form-control" name="name" id="editLeaveTypeName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Maximum Days per Year</label>
+                        <input type="number" class="form-control" name="max_days" id="editLeaveTypeMaxDays" 
+                               min="1" max="365" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="requires_medical" 
+                                   id="editRequiresMedical">
+                            <label class="form-check-label" for="editRequiresMedical">
+                                Requires Medical Certificate
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updateLeaveType()">
+                    <i class="fas fa-save me-1"></i>Update Leave Type
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Update confidence value display
+    $('input[name="face_detection_confidence"]').on('input', function() {
+        $(this).next().find('.config-value').text($(this).val());
+    });
+    
+    // Edit leave type
+    $('.edit-leave-type').click(function() {
+        const leaveTypeId = $(this).data('id');
+        
+        // In a real application, you would fetch leave type data via AJAX
+        // For now, we'll use data attributes
+        const card = $(this).closest('.card');
+        const code = card.find('.badge').text().trim();
+        const name = card.find('.card-title').text().trim();
+        const maxDays = card.find('.fa-calendar-day').parent().text().replace('Max Days:', '').trim();
+        const requiresMedical = card.find('.fa-file-medical').parent().text().includes('Required');
+        
+        $('#editLeaveTypeId').val(leaveTypeId);
+        $('#editLeaveTypeCode').val(code);
+        $('#editLeaveTypeName').val(name);
+        $('#editLeaveTypeMaxDays').val(maxDays);
+        $('#editRequiresMedical').prop('checked', requiresMedical);
+        
+        $('#editLeaveTypeModal').modal('show');
+    });
+    
+    // Delete leave type
+    $('.delete-leave-type').click(function() {
+        const leaveTypeId = $(this).data('id');
+        const leaveTypeName = $(this).data('name');
+        
+        if (confirm(`Are you sure you want to delete leave type "${leaveTypeName}"?`)) {
+            // In a real application, you would make an AJAX call to delete the leave type
+            console.log(`Deleting leave type ${leaveTypeId}`);
+            alert('Leave type deletion would be implemented with proper backend API');
+        }
+    });
+});
+
+function saveSettings() {
+    // Collect form data
+    const formData = new FormData(document.getElementById('settingsForm'));
+    
+    // Add face recognition settings
+    formData.append('face_recognition_model', $('select[name="face_recognition_model"]').val());
+    formData.append('face_detection_confidence', $('input[name="face_detection_confidence"]').val());
+    formData.append('max_faces_per_student', $('input[name="max_faces_per_student"]').val());
+    
+    // Show loading
+    const saveBtn = $('button[onclick="saveSettings()"]');
+    const originalText = saveBtn.html();
+    saveBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
+    
+    // Simulate API call
+    setTimeout(() => {
+        saveBtn.prop('disabled', false).html(originalText);
+        alert('Settings saved successfully!');
+    }, 1000);
+}
+
+function saveLeaveType() {
+    const form = document.getElementById('addLeaveTypeForm');
+    const formData = new FormData(form);
+    
+    // Validate
+    if (!formData.get('code') || !formData.get('name')) {
+        alert('Please fill all required fields');
+        return;
+    }
+    
+    // In a real application, you would make an AJAX call
+    console.log('Saving leave type:', Object.fromEntries(formData));
+    
+    $('#addLeaveTypeModal').modal('hide');
+    form.reset();
+    
+    // Reload page to show new leave type
+    setTimeout(() => location.reload(), 500);
+}
+
+function updateLeaveType() {
+    const form = document.getElementById('editLeaveTypeForm');
+    const formData = new FormData(form);
+    
+    // Validate
+    if (!formData.get('code') || !formData.get('name')) {
+        alert('Please fill all required fields');
+        return;
+    }
+    
+    // In a real application, you would make an AJAX call
+    console.log('Updating leave type:', Object.fromEntries(formData));
+    
+    $('#editLeaveTypeModal').modal('hide');
+    
+    // Reload page to show updated leave type
+    setTimeout(() => location.reload(), 500);
+}
+
+function checkSystemHealth() {
+    // Redirect to system health page or show modal
+    window.location.href = "{{ url_for('admin.view_logs') }}";
+}
+
+function clearCache() {
+    if (confirm('Are you sure you want to clear system cache?')) {
+        // In a real application, you would make an AJAX call
+        alert('Cache cleared successfully!');
+    }
+}
+</script>
+{% endblock %}

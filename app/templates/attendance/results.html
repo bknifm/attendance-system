@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Results - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .summary-card {
+            transition: transform 0.3s;
+        }
+        .summary-card:hover {
+            transform: translateY(-5px);
+        }
+        .attendance-table th {
+            background-color: #f8f9fa;
+            position: sticky;
+            top: 0;
+        }
+        .status-present {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .status-absent {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .status-late {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        .attendance-chart {
+            height: 300px;
+        }
+        .percentage-badge {
+            font-size: 0.9rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .export-btn {
+            min-width: 120px;
+        }
+        .filter-box {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row mb-4">
+            <div class="col">
+                <h2 class="text-primary">Attendance Results</h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url_for('attendance.view_reports') }}">Reports</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Session Results</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('attendance.take_attendance') }}" class="btn btn-primary">
+                    <i class="bi bi-camera-video"></i> Take New Attendance
+                </a>
+            </div>
+        </div>
+
+        <!-- Session Information -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Session Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <p class="mb-1"><strong>Date:</strong></p>
+                        <p>{{ session.date.strftime('%B %d, %Y') }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-1"><strong>Time:</strong></p>
+                        <p>{{ session.class_time }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-1"><strong>Course:</strong></p>
+                        <p>{{ session.course_name }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-1"><strong>Location:</strong></p>
+                        <p>{{ session.location or 'Not specified' }}</p>
+                    </div>
+                </div>
+                {% if session.remarks %}
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <p class="mb-1"><strong>Remarks:</strong></p>
+                        <p class="text-muted">{{ session.remarks }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card summary-card border-primary">
+                    <div class="card-body text-center">
+                        <h2 class="card-title text-primary">{{ stats.total_students }}</h2>
+                        <p class="card-text">Total Students</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card summary-card border-success">
+                    <div class="card-body text-center">
+                        <h2 class="card-title text-success">{{ stats.present_count }}</h2>
+                        <p class="card-text">Present</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card summary-card border-danger">
+                    <div class="card-body text-center">
+                        <h2 class="card-title text-danger">{{ stats.absent_count }}</h2>
+                        <p class="card-text">Absent</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card summary-card border-warning">
+                    <div class="card-body text-center">
+                        <h2 class="card-title text-warning">{{ stats.attendance_percentage }}%</h2>
+                        <p class="card-text">Attendance Rate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Actions -->
+        <div class="filter-box mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search by name or ID...">
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown">
+                                <i class="bi bi-download"></i> Export
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" id="exportCSV"><i class="bi bi-file-earmark-spreadsheet"></i> CSV</a></li>
+                                <li><a class="dropdown-item" href="#" id="exportPDF"><i class="bi bi-file-earmark-pdf"></i> PDF</a></li>
+                                <li><a class="dropdown-item" href="#" id="exportExcel"><i class="bi bi-file-excel"></i> Excel</a></li>
+                            </ul>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown">
+                                <i class="bi bi-filter"></i> Filter
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-filter="all">All Students</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" data-filter="present">Present Only</a></li>
+                                <li><a class="dropdown-item" href="#" data-filter="absent">Absent Only</a></li>
+                                <li><a class="dropdown-item" href="#" data-filter="late">Late Only</a></li>
+                            </ul>
+                        </div>
+                        <button class="btn btn-warning" id="editAttendanceBtn">
+                            <i class="bi bi-pencil"></i> Edit Attendance
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Table -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Attendance Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover attendance-table" id="attendanceTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Course</th>
+                                <th>Year</th>
+                                <th>Status</th>
+                                <th>Check-in Time</th>
+                                <th>Confidence</th>
+                                <th>Method</th>
+                                <th>Remarks</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in attendance_records %}
+                            <tr data-status="{{ record.status }}" data-student-id="{{ record.student_id }}">
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ record.student_id }}</strong></td>
+                                <td>{{ record.student_name }}</td>
+                                <td>{{ record.course }}</td>
+                                <td>Year {{ record.year }}</td>
+                                <td>
+                                    <span class="status-{{ record.status }}">
+                                        {{ record.status|title }}
+                                    </span>
+                                    {% if record.status == 'present' %}
+                                    <span class="badge bg-success percentage-badge ms-1">Present</span>
+                                    {% elif record.status == 'absent' %}
+                                    <span class="badge bg-danger percentage-badge ms-1">Absent</span>
+                                    {% elif record.status == 'late' %}
+                                    <span class="badge bg-warning text-dark percentage-badge ms-1">Late</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.check_in_time %}
+                                    {{ record.check_in_time.strftime('%H:%M:%S') }}
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.confidence %}
+                                    <div class="progress" style="height: 20px; width: 100px;">
+                                        <div class="progress-bar {% if record.confidence >= 80 %}bg-success{% elif record.confidence >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                             role="progressbar" 
+                                             style="width: {{ record.confidence }}%;"
+                                             aria-valuenow="{{ record.confidence }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ record.confidence }}%
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.method == 'facial_recognition' %}
+                                    <span class="badge bg-info">Facial Recognition</span>
+                                    {% elif record.method == 'manual' %}
+                                    <span class="badge bg-secondary">Manual Entry</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">Unknown</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.remarks %}
+                                    <small class="text-muted">{{ record.remarks }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        {% if record.status == 'present' %}
+                                        <button class="btn btn-outline-danger mark-absent-btn" data-record-id="{{ record.id }}">
+                                            Mark Absent
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-outline-success mark-present-btn" data-record-id="{{ record.id }}">
+                                            Mark Present
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white">
+                <div class="row">
+                    <div class="col-md-6">
+                        <span class="text-muted">
+                            Showing {{ attendance_records|length }} attendance records
+                        </span>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <span class="text-muted">
+                            Last updated: {{ session.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Attendance Distribution</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="attendance-chart" id="attendanceChart">
+                            <!-- Chart will be rendered here by JavaScript -->
+                            <div class="text-center py-5">
+                                <i class="bi bi-pie-chart display-4 text-muted"></i>
+                                <p class="mt-3">Chart will load here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Course-wise Attendance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="attendance-chart" id="courseChart">
+                            <!-- Chart will be rendered here by JavaScript -->
+                            <div class="text-center py-5">
+                                <i class="bi bi-bar-chart display-4 text-muted"></i>
+                                <p class="mt-3">Chart will load here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Section -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Top Attendees:</h6>
+                        <ul class="list-group">
+                            {% for student in top_attendees[:3] %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ student.name }}
+                                <span class="badge bg-primary rounded-pill">{{ student.attendance_percentage }}%</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Frequent Absentees:</h6>
+                        <ul class="list-group">
+                            {% for student in frequent_absentees[:3] %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ student.name }}
+                                <span class="badge bg-danger rounded-pill">{{ student.absence_count }} absences</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+    <script>
+        // Initialize charts
+        document.addEventListener('DOMContentLoaded', function() {
+            // Attendance Distribution Pie Chart
+            const attendanceChart = document.getElementById('attendanceChart').getContext('2d');
+            new Chart(attendanceChart, {
+                type: 'pie',
+                data: {
+                    labels: ['Present', 'Absent', 'Late'],
+                    datasets: [{
+                        data: [
+                            {{ stats.present_count }},
+                            {{ stats.absent_count }},
+                            {{ stats.late_count or 0 }}
+                        ],
+                        backgroundColor: [
+                            '#28a745',
+                            '#dc3545',
+                            '#ffc107'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Course-wise Attendance Bar Chart
+            const courseChart = document.getElementById('courseChart').getContext('2d');
+            // This would be populated with actual course data from the backend
+            new Chart(courseChart, {
+                type: 'bar',
+                data: {
+                    labels: ['Course A', 'Course B', 'Course C'],
+                    datasets: [{
+                        label: 'Attendance Percentage',
+                        data: [85, 92, 78],
+                        backgroundColor: '#007bff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

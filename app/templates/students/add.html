@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .required:after {
+            content: " *";
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">Add New Student</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="addStudentForm" method="POST" action="{{ url_for('students.add_student') }}" enctype="multipart/form-data">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="student_id" class="form-label required">Student ID</label>
+                                        <input type="text" class="form-control" id="student_id" name="student_id" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="first_name" class="form-label required">First Name</label>
+                                        <input type="text" class="form-control" id="first_name" name="first_name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="last_name" class="form-label required">Last Name</label>
+                                        <input type="text" class="form-control" id="last_name" name="last_name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="email" class="form-label required">Email</label>
+                                        <input type="email" class="form-control" id="email" name="email" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="course" class="form-label required">Course</label>
+                                        <input type="text" class="form-control" id="course" name="course" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="year" class="form-label required">Year</label>
+                                        <select class="form-select" id="year" name="year" required>
+                                            <option value="" selected disabled>Select Year</option>
+                                            <option value="1">First Year</option>
+                                            <option value="2">Second Year</option>
+                                            <option value="3">Third Year</option>
+                                            <option value="4">Fourth Year</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="phone" class="form-label">Phone Number</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="photo" class="form-label">Student Photo</label>
+                                        <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                                        <small class="text-muted">Upload a clear face photo for facial recognition</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="address" class="form-label">Address</label>
+                                <textarea class="form-control" id="address" name="address" rows="2"></textarea>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('students.view_students') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                                <button type="submit" class="btn btn-primary">Add Student</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3" role="alert">
+                    <h6>Tips:</h6>
+                    <ul class="mb-0">
+                        <li>Student ID must be unique</li>
+                        <li>Upload a high-quality photo for better facial recognition accuracy</li>
+                        <li>Ensure email is valid for notifications</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/students.js') }}"></script>
+</body>
+</html>

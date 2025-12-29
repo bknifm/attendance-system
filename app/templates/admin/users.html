@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - Smart Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: #6c757d;
+    }
+    
+    .role-badge {
+        font-size: 0.75rem;
+    }
+    
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    
+    .status-active {
+        background-color: #28a745;
+    }
+    
+    .status-inactive {
+        background-color: #dc3545;
+    }
+    
+    .search-box {
+        max-width: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark">
+            <i class="fas fa-user-cog me-2"></i>Manage Users
+        </h1>
+        <p class="text-muted mb-0">Manage system users and their permissions</p>
+    </div>
+    <div>
+        <a href="{{ url_for('admin.add_user') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-2"></i>Add User
+        </a>
+    </div>
+</div>
+
+<!-- User Statistics -->
+<div class="row mb-4">
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.total }}</h3>
+                <p class="card-text text-muted small">Total Users</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.admin }}</h3>
+                <p class="card-text text-muted small">Admins</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.faculty }}</h3>
+                <p class="card-text text-muted small">Faculty</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.student }}</h3>
+                <p class="card-text text-muted small">Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.active }}</h3>
+                <p class="card-text text-muted small">Active</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title">{{ user_stats.inactive }}</h3>
+                <p class="card-text text-muted small">Inactive</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="card-title mb-0">All Users</h5>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group search-box">
+                    <input type="text" class="form-control" placeholder="Search users..." id="searchUsers">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="user-avatar me-3">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <strong>{{ user.name }}</strong>
+                                    {% if user.student_id %}
+                                    <div class="small text-muted">ID: {{ user.student_id }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.role == 'program_cell' %}
+                                <span class="badge bg-primary role-badge">ADMIN</span>
+                            {% elif user.role == 'faculty' %}
+                                <span class="badge bg-success role-badge">FACULTY</span>
+                            {% else %}
+                                <span class="badge bg-info role-badge">STUDENT</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                                <span class="status-dot status-active"></span>
+                                <span class="text-success">Active</span>
+                            {% else %}
+                                <span class="status-dot status-inactive"></span>
+                                <span class="text-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small text-muted">
+                                {{ user.created_at.strftime('%Y-%m-%d') }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" 
+                                   class="btn btn-outline-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% if user.id != current_user.id %}
+                                <button type="button" class="btn btn-outline-danger delete-user" 
+                                        data-id="{{ user.id }}" data-name="{{ user.name }}" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not users %}
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-users fa-3x mb-3"></i>
+            <h5>No users found</h5>
+            <p>Add your first user to get started</p>
+            <a href="{{ url_for('admin.add_user') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus me-2"></i>Add User
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                Showing {{ users|length }} users
+            </div>
+            <div>
+                <button class="btn btn-sm btn-outline-secondary" onclick="exportUsers()">
+                    <i class="fas fa-download me-1"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete User Modal -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Delete User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete user <strong id="deleteUserName"></strong>?</p>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    This action cannot be undone. All user data will be permanently deleted.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteUserForm">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    const table = $('#usersTable').DataTable({
+        pageLength: 25,
+        responsive: true,
+        columnDefs: [
+            { orderable: false, targets: 6 } // Disable sorting for actions column
+        ],
+        language: {
+            search: "Search users:",
+            lengthMenu: "Show _MENU_ users per page",
+            info: "Showing _START_ to _END_ of _TOTAL_ users",
+            infoEmpty: "No users found",
+            infoFiltered: "(filtered from _MAX_ total users)"
+        }
+    });
+    
+    // Search functionality
+    $('#searchUsers').on('keyup', function() {
+        table.search(this.value).draw();
+    });
+    
+    // Delete user
+    $('.delete-user').click(function() {
+        const userId = $(this).data('id');
+        const userName = $(this).data('name');
+        
+        $('#deleteUserName').text(userName);
+        $('#deleteUserForm').attr('action', `/admin/users/${userId}/delete`);
+        
+        $('#deleteUserModal').modal('show');
+    });
+    
+    // Export users
+    window.exportUsers = function() {
+        // Collect data
+        const usersData = [];
+        
+        {% for user in users %}
+        usersData.push({
+            'Name': '{{ user.name }}',
+            'Username': '{{ user.username }}',
+            'Email': '{{ user.email }}',
+            'Role': '{{ user.role }}',
+            'Student ID': '{{ user.student_id or "" }}',
+            'Status': '{{ "Active" if user.is_active else "Inactive" }}',
+            'Created': '{{ user.created_at.strftime("%Y-%m-%d") }}'
+        });
+        {% endfor %}
+        
+        // Convert to CSV
+        const headers = Object.keys(usersData[0] || {});
+        const csvRows = [];
+        
+        // Add headers
+        csvRows.push(headers.join(','));
+        
+        // Add data rows
+        for (const row of usersData) {
+            const values = headers.map(header => {
+                const value = row[header];
+                // Handle values that contain commas or quotes
+                if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+                    return `"${value.replace(/"/g, '""')}"`;
+                }
+                return value;
+            });
+            csvRows.push(values.join(','));
+        }
+        
+        const csv = csvRows.join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `users_export_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+    };
+});
+</script>
+{% endblock %}

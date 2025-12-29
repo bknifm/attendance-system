@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Student - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .student-photo {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        .required:after {
+            content: " *";
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h4 class="mb-0">Edit Student Information</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if student %}
+                        <form id="editStudentForm" method="POST" action="{{ url_for('students.edit_student', student_id=student.id) }}" enctype="multipart/form-data">
+                            <div class="row mb-4">
+                                <div class="col-md-4 text-center">
+                                    {% if student.photo_url %}
+                                    <img src="{{ url_for('static', filename=student.photo_url) }}" alt="Student Photo" class="student-photo mb-2">
+                                    {% else %}
+                                    <div class="student-photo bg-light d-flex align-items-center justify-content-center mb-2">
+                                        <span class="text-muted">No Photo</span>
+                                    </div>
+                                    {% endif %}
+                                    <div class="mb-3">
+                                        <label for="photo" class="form-label">Update Photo</label>
+                                        <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="student_id" class="form-label required">Student ID</label>
+                                                <input type="text" class="form-control" id="student_id" name="student_id" value="{{ student.student_id }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="first_name" class="form-label required">First Name</label>
+                                                <input type="text" class="form-control" id="first_name" name="first_name" value="{{ student.first_name }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="last_name" class="form-label required">Last Name</label>
+                                                <input type="text" class="form-control" id="last_name" name="last_name" value="{{ student.last_name }}" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="email" class="form-label required">Email</label>
+                                                <input type="email" class="form-control" id="email" name="email" value="{{ student.email }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="course" class="form-label required">Course</label>
+                                                <input type="text" class="form-control" id="course" name="course" value="{{ student.course }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="year" class="form-label required">Year</label>
+                                                <select class="form-select" id="year" name="year" required>
+                                                    <option value="1" {% if student.year == 1 %}selected{% endif %}>First Year</option>
+                                                    <option value="2" {% if student.year == 2 %}selected{% endif %}>Second Year</option>
+                                                    <option value="3" {% if student.year == 3 %}selected{% endif %}>Third Year</option>
+                                                    <option value="4" {% if student.year == 4 %}selected{% endif %}>Fourth Year</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="phone" class="form-label">Phone Number</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" value="{{ student.phone or '' }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Status</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="status" id="status_active" value="active" {% if student.status == 'active' %}checked{% endif %}>
+                                            <label class="form-check-label" for="status_active">
+                                                Active
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="status" id="status_inactive" value="inactive" {% if student.status == 'inactive' %}checked{% endif %}>
+                                            <label class="form-check-label" for="status_inactive">
+                                                Inactive
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="address" class="form-label">Address</label>
+                                <textarea class="form-control" id="address" name="address" rows="2">{{ student.address or '' }}</textarea>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('students.view_students') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                                <button type="submit" class="btn btn-warning me-md-2">Update Student</button>
+                                <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-info">View Details</a>
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="alert alert-danger" role="alert">
+                            Student not found!
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                {% if student %}
+                <div class="card mt-3">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">Attendance Summary</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ attendance_stats.total or 0 }}</h5>
+                                        <p class="card-text">Total Classes</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ attendance_stats.present or 0 }}</h5>
+                                        <p class="card-text">Present</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-danger text-white">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ attendance_stats.absent or 0 }}</h5>
+                                        <p class="card-text">Absent</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-warning text-dark">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ attendance_stats.percentage or 0 }}%</h5>
+                                        <p class="card-text">Attendance %</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/students.js') }}"></script>
+</body>
+</html>
